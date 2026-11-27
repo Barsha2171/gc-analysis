@@ -2,27 +2,89 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Field & Sequence Sample Logger</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #f4f7f6; color: #222; }
-        .card { background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; }
-        h1, h2 { margin-top: 0; color: #1b4332; }
-        label { display: block; font-weight: bold; margin-top: 14px; margin-bottom: 5px; }
-        input[type="text"], input[type="date"], select, textarea {
-            width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 14px;
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 720px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background: #f4f7f6;
+            color: #222;
         }
-        .inline-group { margin-top: 8px; }
-        .inline-group label { display: inline; font-weight: normal; margin-right: 16px; }
+        .card {
+            background: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 24px;
+        }
+        h1, h2 {
+            margin-top: 0;
+            color: #1b4332;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 14px;
+            margin-bottom: 5px;
+        }
+        input[type="text"],
+        input[type="date"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        .inline-group {
+            margin-top: 8px;
+        }
+        .inline-group label {
+            display: inline;
+            font-weight: normal;
+            margin-right: 16px;
+        }
         button {
-            margin-top: 20px; background: #2d6a4f; color: white; border: none; padding: 11px 20px;
-            font-size: 15px; border-radius: 5px; cursor: pointer; margin-right: 8px;
+            margin-top: 20px;
+            background: #2d6a4f;
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            font-size: 15px;
+            border-radius: 5px;
+            cursor: pointer;
         }
-        button:hover { background: #1b4332; }
-        .btn-secondary { background: #40916c; }
-        .btn-danger { background: #b5171e; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #ddd; padding: 9px; text-align: left; font-size: 14px; }
-        th { background: #d8f3dc; }
+        button:hover {
+            background: #1b4332;
+        }
+        button:disabled {
+            background: #95d5b2;
+            cursor: not-allowed;
+        }
+        #statusMsg {
+            margin-top: 12px;
+            font-weight: bold;
+            color: #1b4332;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 9px;
+            text-align: left;
+            font-size: 14px;
+        }
+        th {
+            background: #d8f3dc;
+        }
     </style>
 </head>
 <body>
@@ -48,8 +110,10 @@
             <div class="inline-group">
                 <input type="radio" id="ethanol" name="preservation" value="95% Ethanol" checked>
                 <label for="ethanol">95% Ethanol</label>
+
                 <input type="radio" id="frozen" name="preservation" value="-20°C Frozen">
                 <label for="frozen">-20°C Frozen</label>
+
                 <input type="radio" id="dry" name="preservation" value="Dry / Pinned">
                 <label for="dry">Dry / Pinned</label>
             </div>
@@ -62,14 +126,13 @@
             <label for="notes">Locality & Field Notes</label>
             <textarea id="notes" rows="3" placeholder="Elevation, habitat, or sequence observations..."></textarea>
 
-            <button type="submit">Log Sample</button>
+            <button type="submit" id="submitBtn">Log & Sync to Google Sheets</button>
+            <div id="statusMsg"></div>
         </form>
     </div>
 
     <div class="card">
-        <h2>Logged Samples</h2>
-        <button type="button" class="btn-secondary" onclick="downloadCSV()">Download CSV</button>
-        <button type="button" class="btn-danger" onclick="clearLogs()">Clear Saved Data</button>
+        <h2>Recent Session Log</h2>
         <table id="logTable">
             <thead>
                 <tr>
@@ -86,27 +149,16 @@
     </div>
 
     <script>
-        // 1. Load existing samples from browser localStorage when page opens
-        let samples = JSON.parse(localStorage.getItem("bio_samples")) || [];
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzYk6Oz49PNWkvi3mCU5oSRbjju8S3FtDQgKBS02EpyJQD_MaSBzVfc-INPSBQ1RULO/exec";
 
-        function renderTable() {
-            const tbody = document.querySelector("#logTable tbody");
-            tbody.innerHTML = "";
-            samples.forEach(s => {
-                tbody.insertAdjacentHTML("beforeend", `<tr>
-                    <td>${s.id}</td>
-                    <td>${s.date}</td>
-                    <td>${s.category}</td>
-                    <td>${s.preservation}</td>
-                    <td>${s.dnaReady}</td>
-                    <td>${s.notes}</td>
-                </tr>`);
-            });
-        }
-
-        // 2. Save new entry to localStorage on submit
         document.getElementById("sampleForm").addEventListener("submit", function(event) {
             event.preventDefault();
+
+            const btn = document.getElementById("submitBtn");
+            const status = document.getElementById("statusMsg");
+            btn.disabled = true;
+            status.textContent = "Syncing to Google Sheets...";
+
             const entry = {
                 id: document.getElementById("sampleId").value,
                 date: document.getElementById("collectionDate").value,
@@ -115,35 +167,33 @@
                 dnaReady: document.getElementById("dnaExtracted").checked ? "Yes" : "No",
                 notes: document.getElementById("notes").value || "-"
             };
-            samples.push(entry);
-            localStorage.setItem("bio_samples", JSON.stringify(samples));
-            renderTable();
-            this.reset();
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify(entry)
+            })
+            .then(() => {
+                document.querySelector("#logTable tbody").insertAdjacentHTML("beforeend", `<tr>
+                    <td>${entry.id}</td>
+                    <td>${entry.date}</td>
+                    <td>${entry.category}</td>
+                    <td>${entry.preservation}</td>
+                    <td>${entry.dnaReady}</td>
+                    <td>${entry.notes}</td>
+                </tr>`);
+                status.textContent = "Saved to Google Sheets!";
+                this.reset();
+            })
+            .catch(err => {
+                status.textContent = "Error syncing: " + err.message;
+            })
+            .finally(() => {
+                btn.disabled = false;
+            });
         });
-
-        // 3. Convert saved array into a downloadable .csv file
-        function downloadCSV() {
-            if (samples.length === 0) { alert("No samples logged yet!"); return; }
-            const headers = ["Sample_ID,Date,Category,Preservation,DNA_Ready,Notes"];
-            const rows = samples.map(s =>
-                [s.id, s.date, s.category, s.preservation, s.dnaReady, `"${s.notes.replace(/"/g, '""')}"`].join(",")
-            );
-            const blob = new Blob([headers.concat(rows).join("\n")], { type: "text/csv" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = "sample_log.csv";
-            link.click();
-        }
-
-        function clearLogs() {
-            if (confirm("Delete all saved samples from this browser?")) {
-                localStorage.removeItem("bio_samples");
-                samples = [];
-                renderTable();
-            }
-        }
-
-        renderTable(); // Draw saved rows on initial page load
     </script>
+
 </body>
 </html>
