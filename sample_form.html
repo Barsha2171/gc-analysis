@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Field & Sequence Sample Logger</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 20px; background: #f4f7f6; color: #222; }
+        .card { background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        h1, h2 { margin-top: 0; color: #1b4332; }
+        label { display: block; font-weight: bold; margin-top: 14px; margin-bottom: 5px; }
+        input[type="text"], input[type="date"], select, textarea {
+            width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 14px;
+        }
+        .inline-group { margin-top: 8px; }
+        .inline-group label { display: inline; font-weight: normal; margin-right: 16px; }
+        button {
+            margin-top: 20px; background: #2d6a4f; color: white; border: none; padding: 11px 20px;
+            font-size: 15px; border-radius: 5px; cursor: pointer;
+        }
+        button:hover { background: #1b4332; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #ddd; padding: 9px; text-align: left; font-size: 14px; }
+        th { background: #d8f3dc; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Sample Collection Form</h1>
+        <form id="sampleForm">
+            <!-- 1. Text Input -->
+            <label for="sampleId">Sample ID *</label>
+            <input type="text" id="sampleId" name="sampleId" placeholder="e.g., SMP-001" required>
+
+            <!-- 2. Date Picker -->
+            <label for="collectionDate">Collection Date *</label>
+            <input type="date" id="collectionDate" name="collectionDate" required>
+
+            <!-- 3. Dropdown Select -->
+            <label for="category">Specimen / Sample Category</label>
+            <select id="category" name="category">
+                <option value="Insect / Orthoptera">Insect / Orthoptera</option>
+                <option value="Plant Tissue">Plant Tissue</option>
+                <option value="Environmental Soil / Water">Environmental Soil / Water</option>
+                <option value="Viral / Microbial Swab">Viral / Microbial Swab</option>
+            </select>
+
+            <!-- 4. Radio Buttons -->
+            <label>Preservation Method</label>
+            <div class="inline-group">
+                <input type="radio" id="ethanol" name="preservation" value="95% Ethanol" checked>
+                <label for="ethanol">95% Ethanol</label>
+                <input type="radio" id="frozen" name="preservation" value="-20°C Frozen">
+                <label for="frozen">-20°C Frozen</label>
+                <input type="radio" id="dry" name="preservation" value="Dry / Pinned">
+                <label for="dry">Dry / Pinned</label>
+            </div>
+
+            <!-- 5. Checkbox -->
+            <div class="inline-group" style="margin-top: 16px;">
+                <input type="checkbox" id="dnaExtracted" name="dnaExtracted">
+                <label for="dnaExtracted"><strong>DNA Extraction Completed</strong></label>
+            </div>
+
+            <!-- 6. Textarea -->
+            <label for="notes">Locality & Field Notes</label>
+            <textarea id="notes" name="notes" rows="3" placeholder="Elevation, habitat, or sequence observations..."></textarea>
+
+            <!-- 7. Submit Button -->
+            <button type="submit">Log Sample</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Logged Samples</h2>
+        <table id="logTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Preservation</th>
+                    <th>DNA Ready?</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        document.getElementById("sampleForm").addEventListener("submit", function(event) {
+            event.preventDefault(); // Prevents page reload
+
+            const id = document.getElementById("sampleId").value;
+            const date = document.getElementById("collectionDate").value;
+            const category = document.getElementById("category").value;
+            const preservation = document.querySelector('input[name="preservation"]:checked').value;
+            const dnaReady = document.getElementById("dnaExtracted").checked ? "Yes" : "No";
+            const notes = document.getElementById("notes").value || "-";
+
+            const row = `<tr>
+                <td>${id}</td>
+                <td>${date}</td>
+                <td>${category}</td>
+                <td>${preservation}</td>
+                <td>${dnaReady}</td>
+                <td>${notes}</td>
+            </tr>`;
+
+            document.querySelector("#logTable tbody").insertAdjacentHTML("beforeend", row);
+            this.reset(); // Clears form for the next entry
+        });
+    </script>
+
+</body>
+</html>
