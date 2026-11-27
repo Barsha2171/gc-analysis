@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Field & Sequence Sample Logger</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 20px; background: #f4f7f6; color: #222; }
+        body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; background: #f4f7f6; color: #222; }
         .card { background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; }
         h1, h2 { margin-top: 0; color: #1b4332; }
         label { display: block; font-weight: bold; margin-top: 14px; margin-bottom: 5px; }
@@ -15,9 +15,11 @@
         .inline-group label { display: inline; font-weight: normal; margin-right: 16px; }
         button {
             margin-top: 20px; background: #2d6a4f; color: white; border: none; padding: 11px 20px;
-            font-size: 15px; border-radius: 5px; cursor: pointer;
+            font-size: 15px; border-radius: 5px; cursor: pointer; margin-right: 8px;
         }
         button:hover { background: #1b4332; }
+        .btn-secondary { background: #40916c; }
+        .btn-danger { background: #b5171e; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th, td { border: 1px solid #ddd; padding: 9px; text-align: left; font-size: 14px; }
         th { background: #d8f3dc; }
@@ -28,24 +30,20 @@
     <div class="card">
         <h1>Sample Collection Form</h1>
         <form id="sampleForm">
-            <!-- 1. Text Input -->
             <label for="sampleId">Sample ID *</label>
-            <input type="text" id="sampleId" name="sampleId" placeholder="e.g., SMP-001" required>
+            <input type="text" id="sampleId" placeholder="e.g., SMP-001" required>
 
-            <!-- 2. Date Picker -->
             <label for="collectionDate">Collection Date *</label>
-            <input type="date" id="collectionDate" name="collectionDate" required>
+            <input type="date" id="collectionDate" required>
 
-            <!-- 3. Dropdown Select -->
             <label for="category">Specimen / Sample Category</label>
-            <select id="category" name="category">
+            <select id="category">
                 <option value="Insect / Orthoptera">Insect / Orthoptera</option>
                 <option value="Plant Tissue">Plant Tissue</option>
                 <option value="Environmental Soil / Water">Environmental Soil / Water</option>
                 <option value="Viral / Microbial Swab">Viral / Microbial Swab</option>
             </select>
 
-            <!-- 4. Radio Buttons -->
             <label>Preservation Method</label>
             <div class="inline-group">
                 <input type="radio" id="ethanol" name="preservation" value="95% Ethanol" checked>
@@ -56,23 +54,22 @@
                 <label for="dry">Dry / Pinned</label>
             </div>
 
-            <!-- 5. Checkbox -->
             <div class="inline-group" style="margin-top: 16px;">
-                <input type="checkbox" id="dnaExtracted" name="dnaExtracted">
+                <input type="checkbox" id="dnaExtracted">
                 <label for="dnaExtracted"><strong>DNA Extraction Completed</strong></label>
             </div>
 
-            <!-- 6. Textarea -->
             <label for="notes">Locality & Field Notes</label>
-            <textarea id="notes" name="notes" rows="3" placeholder="Elevation, habitat, or sequence observations..."></textarea>
+            <textarea id="notes" rows="3" placeholder="Elevation, habitat, or sequence observations..."></textarea>
 
-            <!-- 7. Submit Button -->
             <button type="submit">Log Sample</button>
         </form>
     </div>
 
     <div class="card">
         <h2>Logged Samples</h2>
+        <button type="button" class="btn-secondary" onclick="downloadCSV()">Download CSV</button>
+        <button type="button" class="btn-danger" onclick="clearLogs()">Clear Saved Data</button>
         <table id="logTable">
             <thead>
                 <tr>
@@ -89,29 +86,64 @@
     </div>
 
     <script>
+        // 1. Load existing samples from browser localStorage when page opens
+        let samples = JSON.parse(localStorage.getItem("bio_samples")) || [];
+
+        function renderTable() {
+            const tbody = document.querySelector("#logTable tbody");
+            tbody.innerHTML = "";
+            samples.forEach(s => {
+                tbody.insertAdjacentHTML("beforeend", `<tr>
+                    <td>${s.id}</td>
+                    <td>${s.date}</td>
+                    <td>${s.category}</td>
+                    <td>${s.preservation}</td>
+                    <td>${s.dnaReady}</td>
+                    <td>${s.notes}</td>
+                </tr>`);
+            });
+        }
+
+        // 2. Save new entry to localStorage on submit
         document.getElementById("sampleForm").addEventListener("submit", function(event) {
-            event.preventDefault(); // Prevents page reload
-
-            const id = document.getElementById("sampleId").value;
-            const date = document.getElementById("collectionDate").value;
-            const category = document.getElementById("category").value;
-            const preservation = document.querySelector('input[name="preservation"]:checked').value;
-            const dnaReady = document.getElementById("dnaExtracted").checked ? "Yes" : "No";
-            const notes = document.getElementById("notes").value || "-";
-
-            const row = `<tr>
-                <td>${id}</td>
-                <td>${date}</td>
-                <td>${category}</td>
-                <td>${preservation}</td>
-                <td>${dnaReady}</td>
-                <td>${notes}</td>
-            </tr>`;
-
-            document.querySelector("#logTable tbody").insertAdjacentHTML("beforeend", row);
-            this.reset(); // Clears form for the next entry
+            event.preventDefault();
+            const entry = {
+                id: document.getElementById("sampleId").value,
+                date: document.getElementById("collectionDate").value,
+                category: document.getElementById("category").value,
+                preservation: document.querySelector('input[name="preservation"]:checked').value,
+                dnaReady: document.getElementById("dnaExtracted").checked ? "Yes" : "No",
+                notes: document.getElementById("notes").value || "-"
+            };
+            samples.push(entry);
+            localStorage.setItem("bio_samples", JSON.stringify(samples));
+            renderTable();
+            this.reset();
         });
-    </script>
 
+        // 3. Convert saved array into a downloadable .csv file
+        function downloadCSV() {
+            if (samples.length === 0) { alert("No samples logged yet!"); return; }
+            const headers = ["Sample_ID,Date,Category,Preservation,DNA_Ready,Notes"];
+            const rows = samples.map(s =>
+                [s.id, s.date, s.category, s.preservation, s.dnaReady, `"${s.notes.replace(/"/g, '""')}"`].join(",")
+            );
+            const blob = new Blob([headers.concat(rows).join("\n")], { type: "text/csv" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "sample_log.csv";
+            link.click();
+        }
+
+        function clearLogs() {
+            if (confirm("Delete all saved samples from this browser?")) {
+                localStorage.removeItem("bio_samples");
+                samples = [];
+                renderTable();
+            }
+        }
+
+        renderTable(); // Draw saved rows on initial page load
+    </script>
 </body>
 </html>
